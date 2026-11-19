@@ -90,6 +90,13 @@ def load_json(name):
         return json.load(f)
 
 
+def img_settings():
+    """img.json (written by edit_crops.py); everything is optional, so a missing file is fine."""
+    if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), "img.json")):
+        return load_json("img.json")
+    return {"images": {}}
+
+
 def rule_date(year, rule):
     """Resolve one date rule of common_holiday.json to a date in `year`."""
     if "fixed" in rule:
@@ -256,7 +263,7 @@ def draw_art(c, month, x, y, w, h, season, gh=0.35):
 def image_adjust(path):
     """Rotation, zoom and crop offsets for one image from img.json (key: folder/filename)."""
     key = "/".join(os.path.normpath(path).split(os.sep)[-2:])
-    return load_json("img.json")["images"].get(key, {})
+    return img_settings()["images"].get(key, {})
 
 
 def crop_box(iw, ih, aspect, zoom=1, off_x=0, off_y=0):
@@ -299,7 +306,7 @@ def images_in(art_dir, folder, limit):
     if not os.path.isdir(d):
         return []
     files = sorted(f for f in os.listdir(d) if f.lower().endswith((".png", ".jpg", ".jpeg")))
-    off = load_json("img.json")["images"]
+    off = img_settings()["images"]
     files = [f for f in files if not off.get(f"{folder}/{f}", {}).get("disabled")]  # disabled in the editor
     return [os.path.join(d, f) for f in files[:limit]]
 
@@ -367,7 +374,7 @@ def draw_badge(c, bx, by, bw, bh, season, month, f_bold):
 
 def cover_choice(art_dir):
     """(path, adjust) of the cover: the image chosen in img.json, else the first file in <art_dir>/cover."""
-    cover = load_json("img.json").get("cover")
+    cover = img_settings().get("cover")
     if cover and os.path.exists(os.path.join(art_dir, cover["image"])):
         return os.path.join(art_dir, cover["image"]), cover
     files = images_in(art_dir, "cover", 1)
