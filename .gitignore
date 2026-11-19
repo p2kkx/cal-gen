@@ -1,4 +1,4 @@
 .superpowers/
 __pycache__/
-calendar_*.pdf
+*.pdf
 img/

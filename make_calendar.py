@@ -248,8 +248,18 @@ def draw_art(c, month, x, y, w, h, season, gh=0.35):
     c.restoreState()
 
 
+def image_adjust(path):
+    """Extra rotation and crop offsets for one image from img.json (key: folder/filename)."""
+    key = "/".join(os.path.normpath(path).split(os.sep)[-2:])
+    a = load_json("img.json")["images"].get(key, {})
+    return a.get("rotate", 0), a.get("offset_x", 0), a.get("offset_y", 0)
+
+
 def draw_artwork(c, path, x, y, w, h, max_px=1800):
+    rotate, off_x, off_y = image_adjust(path)
     pil = ImageOps.exif_transpose(Image.open(path)).convert("RGB")  # honour camera rotation
+    if rotate:
+        pil = pil.rotate(-rotate, expand=True)  # img.json: clockwise
     pil.thumbnail((max_px, max_px))  # keep the PDF small
     buf = io.BytesIO()
     pil.save(buf, "JPEG", quality=88)  # embedded as JPEG, not raw pixels
@@ -261,7 +271,10 @@ def draw_artwork(c, path, x, y, w, h, max_px=1800):
     p = c.beginPath()
     p.rect(x, y, w, h)
     c.clipPath(p, stroke=0, fill=0)
-    c.drawImage(img, x + (w - iw * scale) / 2, y + (h - ih * scale) / 2, iw * scale, ih * scale)
+    # offset -1 = left/top edge visible, 0 = centred, 1 = right/bottom edge visible
+    ox = x + (w - iw * scale) / 2 * (1 + off_x)
+    oy = y + (h - ih * scale) / 2 * (1 - off_y)
+    c.drawImage(img, ox, oy, iw * scale, ih * scale)
     c.restoreState()
 
 
