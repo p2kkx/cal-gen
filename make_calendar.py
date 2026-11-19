@@ -518,14 +518,19 @@ def draw_page(c, year, month, ev, art_dir, f_reg, f_bold):
         c.drawString(cx + 2.5 * MM, cy + ch - 8 * MM, str(dnum))
         for k, (text, kind) in enumerate(items[:2]):  # closing day is first = bottom bubble
             size = 6.5
-            tw = c.stringWidth(text, f_reg, size) + 4 * MM
-            tw = min(tw, cw - 3 * MM)
+            if kind == "kita":  # closing days: bubble across the whole cell, small margin
+                tw = cw - 3 * MM
+            else:
+                tw = min(c.stringWidth(text, f_reg, size) + 4 * MM, cw - 3 * MM)
             py = cy + 2 * MM + k * 4.8 * MM
             c.setFillColor(hexc(BUBBLE[kind]))
             c.roundRect(cx + 1.5 * MM, py, tw, 4 * MM, 2 * MM, stroke=0, fill=1)
             c.setFillColor(hexc("#2B3550"))
             c.setFont(f_reg, size)
-            c.drawString(cx + 3.5 * MM, py + 1.2 * MM, text)
+            if kind == "kita":
+                c.drawCentredString(cx + 1.5 * MM + tw / 2, py + 1.2 * MM, text)
+            else:
+                c.drawString(cx + 3.5 * MM, py + 1.2 * MM, text)
 
 
 def main():

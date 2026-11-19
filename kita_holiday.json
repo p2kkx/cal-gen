@@ -2,10 +2,10 @@
   "_format": "closing_days: list of {name, date 'YYYY-MM-DD'} for a single day or {name, from, to} for a range (both inclusive). Source: Schliessezeiten Kita Jahr 2026/27.",
   "closing_days": [
     {"name": "1. Planungstag", "date": "2026-11-20"},
-    {"name": "Weihnachtsschließzeit", "from": "2026-12-24", "to": "2027-01-06"},
+    {"name": "Kitaferien", "from": "2026-12-24", "to": "2027-01-06"},
     {"name": "Regenerationstag 1", "date": "2027-05-07"},
-    {"name": "Sommerschließzeit", "from": "2027-08-02", "to": "2027-08-20"},
+    {"name": "Kitaferien", "from": "2027-08-02", "to": "2027-08-20"},
     {"name": "Regenerationstag 2", "date": "2027-11-02"},
-    {"name": "Weihnachtsschließzeit", "from": "2027-12-24", "to": "2027-12-31"}
+    {"name": "Kitaferien", "from": "2027-12-24", "to": "2027-12-31"}
   ]
 }
