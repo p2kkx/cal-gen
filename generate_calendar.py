@@ -16,6 +16,8 @@ Keys:   Space / PageDown / N = next image (skip)      Backspace / PageUp / P = p
         E = edit the note of the image (Enter / Esc = back to the keys)
         T = show / hide the notes in the sidebar
         I = show / hide month and file name on the image
+        "Calendar data..." button = edit the calendar name and year, the holidays and the Kita
+            closing days (calendar.json, common_holiday.json, kita_holiday.json)
         Ctrl+S = render the calendar and show the PDF            Esc / Q = quit
 The crop rectangle is yellow, and red when the crop would print below 150 dpi (a red bar warns
 above the buttons). That is only a warning, the crop is still allowed.
@@ -31,6 +33,7 @@ from tkinter import ttk
 
 from PIL import Image, ImageOps, ImageTk
 
+from edit_data import DataDialog
 from render_cal import COVER_ASPECT, MONTHS, PAGE_W, PHOTO_ASPECT, PHOTO_W, crop_box
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -122,6 +125,7 @@ class Editor:
         self.photo = None      # ImageTk of the rotated image at display size
         self.drag = None
         self.loading_note = False
+        self.data_dialog = None
 
         root.title("Crop editor")
         root.geometry("1450x880")
@@ -189,7 +193,7 @@ class Editor:
                           ("⟲", lambda: self.rotate(-90)), ("⟳", lambda: self.rotate(90)),
                           ("Zoom −", lambda: self.zoom_by(1 / 1.1)), ("Zoom +", lambda: self.zoom_by(1.1)),
                           ("Reset", self.reset), ("Cover", self.toggle_cover), ("On / Off", self.toggle_disabled),
-                          ("Info", self.toggle_info)]:
+                          ("Info", self.toggle_info), ("Calendar data…", self.open_data)]:
             tk.Button(self.bar, text=text, command=cmd, takefocus=0).pack(side="left", padx=2, pady=3)
         self.render_btn = tk.Button(self.bar, text="Save && render".replace("&&", "&"), command=self.save_and_render,
                                     takefocus=0, font=("DejaVu Sans", 10, "bold"))
@@ -435,6 +439,12 @@ class Editor:
     def reset(self):
         self.params.update(NEUTRAL)
         self.changed(reload_photo=True)
+
+    def open_data(self):
+        if self.data_dialog and self.data_dialog.win.winfo_exists():
+            self.data_dialog.win.lift()
+        else:
+            self.data_dialog = DataDialog(self.root)
 
     def toggle_info(self):
         self.show_info = not self.show_info

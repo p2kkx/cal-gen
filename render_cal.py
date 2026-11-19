@@ -84,10 +84,18 @@ def easter(year):
     return date(year, month, day)
 
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
 @functools.cache
 def load_json(name):
-    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), name), encoding="utf-8") as f:
+    with open(os.path.join(HERE, name), encoding="utf-8") as f:
         return json.load(f)
+
+
+def resolve_year(value):
+    """calendar.json year: a number, or "next" (the default) = the year after the current one."""
+    return date.today().year + 1 if value in (None, "next") else int(value)
 
 
 def img_settings():
@@ -557,11 +565,12 @@ def draw_page(c, year, month, ev, art_dir, f_reg, f_bold):
 
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--year", type=int, default=2027)
+    settings = load_json("calendar.json") if os.path.exists(os.path.join(HERE, "calendar.json")) else {}
+    ap = argparse.ArgumentParser(description="Defaults: --year is the next year, --name and an explicit year come from calendar.json")
+    ap.add_argument("--year", type=int, default=resolve_year(settings.get("year")))
     ap.add_argument("--out", default=None)
     ap.add_argument("--artwork", default="img")
-    ap.add_argument("--name", default="Unsere Kita")
+    ap.add_argument("--name", default=settings.get("name", "Unsere Kita"))
     args = ap.parse_args()
     out = args.out or f"calendar_{args.year}.pdf"
     f_reg, f_bold = fonts()

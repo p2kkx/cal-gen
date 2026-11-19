@@ -19,10 +19,10 @@ python3 render_cal.py [--year 2027] [--out calendar_2027.pdf] [--artwork img] [-
 
 | Option      | Default              | Meaning                              |
 |-------------|----------------------|--------------------------------------|
-| `--year`    | `2027`               | Calendar year                        |
+| `--year`    | next year (or `year` in `calendar.json`) | Calendar year        |
 | `--out`     | `calendar_<year>.pdf`| Output file                          |
 | `--artwork` | `img`                | Folder with the photos (see below)   |
-| `--name`    | `Unsere Kita`        | Name printed on the cover            |
+| `--name`    | `name` in `calendar.json` (`Unsere Kita`) | Name printed on the cover |
 
 ## Photos
 
@@ -96,6 +96,7 @@ the file names, so you can quickly check that every child is on a photo.
 | Note for the image | text field | `E` (`Enter` / `Esc` = back to the keys) |
 | Notes in the sidebar on / off | checkbox | `T` |
 | Month and file name on the image on / off | button | `I` |
+| Edit calendar name, year, holidays and closing days | button "Calendar data…" | |
 | Render the calendar and open the PDF | button | `Ctrl+S` |
 | Quit | window close | `Esc`, `Q` |
 
@@ -103,6 +104,12 @@ The crop rectangle is yellow. When the crop would print below 150 dpi it turns r
 ("LOW RESOLUTION") appears above the buttons. It is only a warning, such a crop is still allowed.
 
 ## Days in the calendar
+
+All of this can be edited in the editor with the "Calendar data…" button. It has three tabs:
+the calendar name and year (`calendar.json`; by default the year is always the next one, or fix it with the checkbox), the holidays and notable days with the date each one
+falls on in the chosen year (`common_holiday.json`) and the Kita closing days
+(`kita_holiday.json`). Every change is saved to the json file at once. The files can also be
+edited by hand:
 
 - `common_holiday.json`: public holidays and other notable days. Each entry has a `name`, a
   `holiday` flag (`true` = public holiday in Baden-Württemberg) and one date rule: `fixed`
@@ -120,4 +127,4 @@ day is always the bottom bubble of a day cell. The colours are defined in `BUBBL
 1. Put the new photos into the month folders (and `img/cover/`).
 2. Update `kita_holiday.json` with the new closing days.
 3. Run `python3 generate_calendar.py` to go through the photos and correct crops, rotation and the cover.
-4. Run `python3 render_cal.py --year <year>` (the editor already renders the default year).
+4. Run `python3 render_cal.py --year <year>` (without `--year` it is the next year; the editor renders that too).
