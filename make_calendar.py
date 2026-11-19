@@ -10,12 +10,14 @@ Public holidays and observances: common_holiday.json. Closing days: kita_holiday
 """
 import argparse
 import calendar
+import io
 import json
 import math
 import os
 import random
 from datetime import date, timedelta
 
+from PIL import Image, ImageOps
 from reportlab.lib.colors import HexColor, white
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfbase import pdfmetrics
@@ -246,8 +248,13 @@ def draw_art(c, month, x, y, w, h, season, gh=0.35):
     c.restoreState()
 
 
-def draw_artwork(c, path, x, y, w, h):
-    img = ImageReader(path)
+def draw_artwork(c, path, x, y, w, h, max_px=1800):
+    pil = ImageOps.exif_transpose(Image.open(path)).convert("RGB")  # honour camera rotation
+    pil.thumbnail((max_px, max_px))  # keep the PDF small
+    buf = io.BytesIO()
+    pil.save(buf, "JPEG", quality=88)  # embedded as JPEG, not raw pixels
+    buf.seek(0)
+    img = ImageReader(buf)
     iw, ih = img.getSize()
     scale = max(w / iw, h / ih)
     c.saveState()
@@ -338,7 +345,7 @@ def draw_cover(c, year, name, art_dir, f_reg, f_bold):
     c.rect(0, 0, PAGE_W, PAGE_H, stroke=0, fill=1)
     cover = images_in(art_dir, "cover", 1)
     if cover:
-        draw_artwork(c, cover[0], 0, PAGE_H - art_h, PAGE_W, art_h)
+        draw_artwork(c, cover[0], 0, PAGE_H - art_h, PAGE_W, art_h, max_px=3500)
     else:  # no cover image: four seasons side by side
         order = [("spring", 4), ("summer", 7), ("autumn", 10), ("winter", 1)]
         sw = PAGE_W / 4
