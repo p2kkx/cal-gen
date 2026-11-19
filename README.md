@@ -62,7 +62,7 @@ Optional per-image adjustments. The key is `folder/filename`; missing entries us
   (`"MM-DD"`), `easter` (days relative to Easter Sunday), `nth_weekday`
   (`[month, weekday, n]`, Monday = 0) or `advent` (1 to 4). Works for any year.
 - `kita_holiday.json`: Kita closing days, either `{"name", "date"}` or `{"name", "from", "to"}`
-  with `YYYY-MM-DD` dates. Multi-day closings are drawn as one continuous bubble per week row.
+  with `YYYY-MM-DD` dates. Multi-day closings get one bubble per day.
 
 Bubble colours: closing days orange, public holidays green, other notable days blue. A closing
 day is always the bottom bubble of a day cell. The colours are defined in `BUBBLE` in

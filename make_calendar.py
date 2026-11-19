@@ -477,9 +477,7 @@ def draw_page(c, year, month, ev, art_dir, f_reg, f_bold):
         c.setFillColor(hexc("#C0262B") if is_hol else hexc("#2B2B2B"))
         c.setFont(f_bold if is_hol else f_reg, 20)
         c.drawString(cx + 2.5 * MM, cy + ch - 8 * MM, str(dnum))
-        has_kita = any(kind == "kita" for _, kind in items)
-        others = [(t, kind) for t, kind in items if kind != "kita"]
-        for k, (text, kind) in enumerate(others[:2 - has_kita], start=has_kita):
+        for k, (text, kind) in enumerate(items[:2]):  # closing day is first = bottom bubble
             size = 6.5
             tw = c.stringWidth(text, f_reg, size) + 4 * MM
             tw = min(tw, cw - 3 * MM)
@@ -489,27 +487,6 @@ def draw_page(c, year, month, ev, art_dir, f_reg, f_bold):
             c.setFillColor(hexc("#2B3550"))
             c.setFont(f_reg, size)
             c.drawString(cx + 3.5 * MM, py + 1.2 * MM, text)
-
-    # Kita closing days: one bubble per week row, running across consecutive days
-    runs = []  # [row, first col, last col, name]
-    for dnum in range(1, ndays + 1):
-        r, col = divmod(first_wd + dnum - 1, 7)
-        for text, kind in ev.get(date(year, month, dnum), []):
-            if kind != "kita":
-                continue
-            if runs and runs[-1][0] == r and runs[-1][2] == col - 1 and runs[-1][3] == text:
-                runs[-1][2] = col
-            else:
-                runs.append([r, col, col, text])
-    for r, c0, c1, text in runs:
-        x0 = gx0 + c0 * colw + pad + 1.5 * MM
-        x1 = gx0 + c1 * colw + colw - pad - 1.5 * MM
-        py = gtop - head_h - (r + 1) * rowh + pad + 2 * MM
-        c.setFillColor(hexc(BUBBLE["kita"]))
-        c.roundRect(x0, py, x1 - x0, 4 * MM, 2 * MM, stroke=0, fill=1)
-        c.setFillColor(hexc("#2B3550"))
-        c.setFont(f_reg, 6.5)
-        c.drawString(x0 + 2 * MM, py + 1.2 * MM, text)
 
 
 def main():
