@@ -1,0 +1,33 @@
+{
+  "_format": "Each entry has a name, a holiday flag (true = public holiday in Baden-Wuerttemberg, shown in red) and exactly one date rule: fixed 'MM-DD'; easter = days relative to Easter Sunday; nth_weekday = [month, weekday (Mon=0 ... Sun=6), n]; advent = 1..4.",
+  "holidays": [
+    {"name": "Neujahr", "holiday": true, "fixed": "01-01"},
+    {"name": "Hl. Drei Könige", "holiday": true, "fixed": "01-06"},
+    {"name": "Weiberfastnacht", "holiday": false, "easter": -52},
+    {"name": "Rosenmontag", "holiday": false, "easter": -48},
+    {"name": "Fasnachtsdienstag", "holiday": false, "easter": -47},
+    {"name": "Aschermittwoch", "holiday": false, "easter": -46},
+    {"name": "Karfreitag", "holiday": true, "easter": -2},
+    {"name": "Ostersonntag", "holiday": true, "easter": 0},
+    {"name": "Ostermontag", "holiday": true, "easter": 1},
+    {"name": "Tag der Arbeit", "holiday": true, "fixed": "05-01"},
+    {"name": "Muttertag", "holiday": false, "nth_weekday": [5, 6, 2]},
+    {"name": "Chr. Himmelfahrt", "holiday": true, "easter": 39},
+    {"name": "Pfingstsonntag", "holiday": true, "easter": 49},
+    {"name": "Pfingstmontag", "holiday": true, "easter": 50},
+    {"name": "Fronleichnam", "holiday": true, "easter": 60},
+    {"name": "Tag d. Dt. Einheit", "holiday": true, "fixed": "10-03"},
+    {"name": "Halloween", "holiday": false, "fixed": "10-31"},
+    {"name": "Allerheiligen", "holiday": true, "fixed": "11-01"},
+    {"name": "St. Martin", "holiday": false, "fixed": "11-11"},
+    {"name": "1. Advent", "holiday": false, "advent": 1},
+    {"name": "Nikolaus", "holiday": false, "fixed": "12-06"},
+    {"name": "2. Advent", "holiday": false, "advent": 2},
+    {"name": "3. Advent", "holiday": false, "advent": 3},
+    {"name": "4. Advent", "holiday": false, "advent": 4},
+    {"name": "Heiligabend", "holiday": false, "fixed": "12-24"},
+    {"name": "1. Weihnachtstag", "holiday": true, "fixed": "12-25"},
+    {"name": "2. Weihnachtstag", "holiday": true, "fixed": "12-26"},
+    {"name": "Silvester", "holiday": false, "fixed": "12-31"}
+  ]
+}

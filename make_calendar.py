@@ -6,7 +6,7 @@ Artwork (any aspect ratio, cropped to fill; files are used in alphabetical order
   img/cover/                1 cover image
   img/01_januar/            4 images per month (01_januar ... 12_dezember)
 Run make_dummy_images.py to create dummy images, then replace them with real ones.
-Special days (closing days, parties): edit special_days.json.
+Public holidays and observances: common_holiday.json. Closing days: kita_holiday.json.
 """
 import argparse
 import calendar
@@ -75,52 +75,39 @@ def easter(year):
     return date(year, month, day)
 
 
+def load_json(name):
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), name), encoding="utf-8") as f:
+        return json.load(f)
+
+
+def rule_date(year, rule):
+    """Resolve one date rule of common_holiday.json to a date in `year`."""
+    if "fixed" in rule:
+        m, d = rule["fixed"].split("-")
+        return date(year, int(m), int(d))
+    if "easter" in rule:
+        return easter(year) + timedelta(days=rule["easter"])
+    if "nth_weekday" in rule:
+        month, wd, n = rule["nth_weekday"]
+        first = date(year, month, 1)
+        return first + timedelta(days=(wd - first.weekday()) % 7 + 7 * (n - 1))
+    if "advent" in rule:  # 4th Advent = last Sunday before Dec 25
+        xmas = date(year, 12, 25)
+        adv4 = xmas - timedelta(days=(xmas.weekday() + 1) % 7 or 7)
+        return adv4 - timedelta(days=7 * (4 - rule["advent"]))
+    raise ValueError(f"unknown date rule: {rule}")
+
+
 def events_for(year):
-    """Public holidays Baden-Württemberg plus common Kita-relevant days."""
-    e = easter(year)
+    """{date: [(text, is_public_holiday)]} from common_holiday.json and kita_holiday.json."""
     ev = {}
-
-    def add(d, text, holiday=False):
-        ev.setdefault(d, []).append((text, holiday))
-
-    add(date(year, 1, 1), "Neujahr", True)
-    add(date(year, 1, 6), "Hl. Drei Könige", True)
-    add(e - timedelta(days=52), "Weiberfastnacht")
-    add(e - timedelta(days=48), "Rosenmontag")
-    add(e - timedelta(days=47), "Fasnachtsdienstag")
-    add(e - timedelta(days=46), "Aschermittwoch")
-    add(e - timedelta(days=2), "Karfreitag", True)
-    add(e, "Ostersonntag", True)
-    add(e + timedelta(days=1), "Ostermontag", True)
-    add(date(year, 5, 1), "Tag der Arbeit", True)
-    # Muttertag: 2nd Sunday in May
-    may1 = date(year, 5, 1)
-    first_sun = may1 + timedelta(days=(6 - may1.weekday()) % 7)
-    add(first_sun + timedelta(days=7), "Muttertag")
-    add(e + timedelta(days=39), "Chr. Himmelfahrt", True)
-    add(e + timedelta(days=49), "Pfingstsonntag", True)
-    add(e + timedelta(days=50), "Pfingstmontag", True)
-    add(e + timedelta(days=60), "Fronleichnam", True)
-    add(date(year, 10, 3), "Tag d. Dt. Einheit", True)
-    add(date(year, 10, 31), "Halloween")
-    add(date(year, 11, 1), "Allerheiligen", True)
-    add(date(year, 11, 11), "St. Martin")
-    add(date(year, 12, 6), "Nikolaus")
-    # 1st Advent: Sunday 4 weeks before Dec 25
-    xmas = date(year, 12, 25)
-    adv4 = xmas - timedelta(days=(xmas.weekday() + 1) % 7 or 7)
-    for n in range(4):
-        add(adv4 - timedelta(days=7 * (3 - n)), f"{n + 1}. Advent")
-    add(date(year, 12, 24), "Heiligabend")
-    add(date(year, 12, 25), "1. Weihnachtstag", True)
-    add(date(year, 12, 26), "2. Weihnachtstag", True)
-    add(date(year, 12, 31), "Silvester")
-
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "special_days.json")
-    if os.path.exists(path):
-        with open(path, encoding="utf-8") as f:
-            for key, text in json.load(f).get(str(year), {}).items():
-                add(date.fromisoformat(key), text)
+    for rule in load_json("common_holiday.json")["holidays"]:
+        ev.setdefault(rule_date(year, rule), []).append((rule["name"], rule["holiday"]))
+    for item in load_json("kita_holiday.json")["closing_days"]:
+        start = date.fromisoformat(item.get("from", item.get("date")))
+        end = date.fromisoformat(item.get("to", item.get("date")))
+        for n in range((end - start).days + 1):
+            ev.setdefault(start + timedelta(days=n), []).insert(0, (item["name"], False))  # first = bottom bubble
     return ev
 
 
