@@ -31,6 +31,9 @@ WEEKDAYS = ["MONTAG", "DIENSTAG", "MITTWOCH", "DONNERSTAG", "FREITAG", "SAMSTAG"
 # weekday column colours (as in the example): Mo orange-red, Di yellow, Mi green, Do blue, Fr red, Sa/So grey
 COL = ["#D8541F", "#F0B73C", "#7FB36B", "#3B7FC4", "#D1353A", "#8E8E8E", "#8E8E8E"]
 
+# day bubble colours: Kita closing day orange, public holiday green, other notable day blue
+BUBBLE = {"kita": "#F7B76B", "holiday": "#A9DB9A", "other": "#B3D0F0"}
+
 # season: (label, main colour, dark colour, light background)
 SEASONS = {
     "winter": ("WINTER", "#3B7FC4", "#2A5F9A", "#E3EEF9"),
@@ -99,15 +102,15 @@ def rule_date(year, rule):
 
 
 def events_for(year):
-    """{date: [(text, is_public_holiday)]} from common_holiday.json and kita_holiday.json."""
+    """{date: [(text, kind)]} with kind kita | holiday | other, from common_holiday.json and kita_holiday.json."""
     ev = {}
     for rule in load_json("common_holiday.json")["holidays"]:
-        ev.setdefault(rule_date(year, rule), []).append((rule["name"], rule["holiday"]))
+        ev.setdefault(rule_date(year, rule), []).append((rule["name"], "holiday" if rule["holiday"] else "other"))
     for item in load_json("kita_holiday.json")["closing_days"]:
         start = date.fromisoformat(item.get("from", item.get("date")))
         end = date.fromisoformat(item.get("to", item.get("date")))
         for n in range((end - start).days + 1):
-            ev.setdefault(start + timedelta(days=n), []).insert(0, (item["name"], False))  # first = bottom bubble
+            ev.setdefault(start + timedelta(days=n), []).insert(0, (item["name"], "kita"))  # first = bottom bubble
     return ev
 
 
@@ -450,20 +453,43 @@ def draw_page(c, year, month, ev, art_dir, f_reg, f_bold):
             continue
         d = date(year, month, dnum)
         items = ev.get(d, [])
-        is_hol = any(h for _, h in items)
+        is_hol = any(k == "holiday" for _, k in items)
         c.setFillColor(hexc("#C0262B") if is_hol else hexc("#2B2B2B"))
         c.setFont(f_bold if is_hol else f_reg, 20)
         c.drawString(cx + 2.5 * MM, cy + ch - 8 * MM, str(dnum))
-        for k, (text, hol) in enumerate(items[:2]):
+        has_kita = any(kind == "kita" for _, kind in items)
+        others = [(t, kind) for t, kind in items if kind != "kita"]
+        for k, (text, kind) in enumerate(others[:2 - has_kita], start=has_kita):
             size = 6.5
             tw = c.stringWidth(text, f_reg, size) + 4 * MM
             tw = min(tw, cw - 3 * MM)
             py = cy + 2 * MM + k * 4.8 * MM
-            c.setFillColor(hexc("#C9D0DE") if not hol else hexc("#F2C4C6"))
+            c.setFillColor(hexc(BUBBLE[kind]))
             c.roundRect(cx + 1.5 * MM, py, tw, 4 * MM, 2 * MM, stroke=0, fill=1)
             c.setFillColor(hexc("#2B3550"))
             c.setFont(f_reg, size)
             c.drawString(cx + 3.5 * MM, py + 1.2 * MM, text)
+
+    # Kita closing days: one bubble per week row, running across consecutive days
+    runs = []  # [row, first col, last col, name]
+    for dnum in range(1, ndays + 1):
+        r, col = divmod(first_wd + dnum - 1, 7)
+        for text, kind in ev.get(date(year, month, dnum), []):
+            if kind != "kita":
+                continue
+            if runs and runs[-1][0] == r and runs[-1][2] == col - 1 and runs[-1][3] == text:
+                runs[-1][2] = col
+            else:
+                runs.append([r, col, col, text])
+    for r, c0, c1, text in runs:
+        x0 = gx0 + c0 * colw + pad + 1.5 * MM
+        x1 = gx0 + c1 * colw + colw - pad - 1.5 * MM
+        py = gtop - head_h - (r + 1) * rowh + pad + 2 * MM
+        c.setFillColor(hexc(BUBBLE["kita"]))
+        c.roundRect(x0, py, x1 - x0, 4 * MM, 2 * MM, stroke=0, fill=1)
+        c.setFillColor(hexc("#2B3550"))
+        c.setFont(f_reg, 6.5)
+        c.drawString(x0 + 2 * MM, py + 1.2 * MM, text)
 
 
 def main():
