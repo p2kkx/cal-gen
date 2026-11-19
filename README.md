@@ -60,6 +60,31 @@ Optional per-image adjustments. The key is `folder/filename`; missing entries us
 The cover can be any image. Set the top-level entry `"cover"` to the same fields plus
 `"image": "folder/filename"`. Without it, the first file in `img/cover/` is used.
 
+### Crop editor
+
+```
+python3 edit_crops.py
+```
+
+A small window (Tkinter) to go through all photos and choose the visible part with a yellow
+rectangle that has the shape of the frame in the calendar. The editor writes `img.json`
+and then renders the calendar.
+
+| Action | Mouse | Keyboard |
+|--------|-------|----------|
+| Next image (skip) / previous | buttons | `Space`, `PageDown`, `N` / `Backspace`, `PageUp`, `P` |
+| Move the crop | drag | arrow keys (`Shift` = bigger steps) |
+| Zoom | wheel | `+` / `-` |
+| Rotate | buttons | `R` clockwise, `L` counter-clockwise |
+| Reset the image | button | `Z` |
+| Cover | button | `C`: the current image becomes the cover and its crop is edited (frame shape of the cover). `C` again returns to the month crop. |
+| Show / hide month and file name | button | `I` |
+| Save `img.json` and render the calendar | button | `Ctrl+S` |
+| Save and quit | window close | `Esc`, `Q` |
+
+The info overlay shows the month, the file name and whether the image is one of the four shown in
+its month (and where) or a spare.
+
 ## Days in the calendar
 
 - `common_holiday.json`: public holidays and other notable days. Each entry has a `name`, a
@@ -77,5 +102,5 @@ day is always the bottom bubble of a day cell. The colours are defined in `BUBBL
 
 1. Put the new photos into the month folders (and `img/cover/`).
 2. Update `kita_holiday.json` with the new closing days.
-3. Adjust `img.json` where a crop or rotation needs correcting.
-4. Run `python3 make_calendar.py --year <year>`.
+3. Run `python3 edit_crops.py` to go through the photos and correct crops, rotation and the cover.
+4. Run `python3 make_calendar.py --year <year>` (the editor already renders the default year).
