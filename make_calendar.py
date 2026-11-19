@@ -322,11 +322,18 @@ def draw_photos(c, paths, x, y, w, h):
         c.saveState()
         c.translate(x + w * fx, y + h * fy)
         c.rotate(rot)
-        c.setFillColor(hexc("#00000028"))                      # soft shadow
+        c.saveState()                                          # soft shadow
+        c.setFillColor(HexColor("#000000"))
+        c.setFillAlpha(0.18)
         c.roundRect(-fw / 2 + 1.5 * MM, -fh / 2 - 1.5 * MM, fw, fh, 1 * MM, stroke=0, fill=1)
+        c.restoreState()
         c.setFillColor(white)
         c.roundRect(-fw / 2, -fh / 2, fw, fh, 1 * MM, stroke=0, fill=1)
         draw_artwork(c, path, -pw / 2, -fh / 2 + bot, pw, ph)
+        # tilted raster edges look jagged in viewers; a thin vector line in the frame colour hides that
+        c.setStrokeColor(white)
+        c.setLineWidth(0.6 * MM)
+        c.rect(-pw / 2, -fh / 2 + bot, pw, ph, stroke=1, fill=0)
         c.restoreState()
 
 
