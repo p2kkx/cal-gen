@@ -281,19 +281,28 @@ def crop_box(iw, ih, aspect, zoom=1, off_x=0, off_y=0):
     return left, top, left + vw, top + vh
 
 
-def draw_artwork(c, path, x, y, w, h, max_px=1800, adjust=None):
-    """Draw the image cropped to fill (x, y, w, h). adjust: dict from img.json (default: by path)."""
+def load_crop(path, aspect, max_px=1800, adjust=None):
+    """The image cropped to `aspect` as a PIL image (img.json settings applied), at most max_px wide/high."""
     a = image_adjust(path) if adjust is None else adjust
     pil = ImageOps.exif_transpose(Image.open(path)).convert("RGB")  # honour camera rotation
     if a.get("rotate"):
         pil = pil.rotate(-a["rotate"], expand=True)  # img.json: clockwise
-    box = crop_box(*pil.size, w / h, a.get("zoom", 1), a.get("offset_x", 0), a.get("offset_y", 0))
+    box = crop_box(*pil.size, aspect, a.get("zoom", 1), a.get("offset_x", 0), a.get("offset_y", 0))
     pil = pil.crop(tuple(round(v) for v in box))
-    pil.thumbnail((max_px, max_px))  # keep the PDF small
+    pil.thumbnail((max_px, max_px), Image.LANCZOS)  # keep the PDF small
+    return pil
+
+
+def draw_pil(c, pil, x, y, w, h):
     buf = io.BytesIO()
     pil.save(buf, "JPEG", quality=88)  # embedded as JPEG, not raw pixels
     buf.seek(0)
     c.drawImage(ImageReader(buf), x, y, w, h)
+
+
+def draw_artwork(c, path, x, y, w, h, max_px=1800, adjust=None):
+    """Draw the image cropped to fill (x, y, w, h). adjust: dict from img.json (default: by path)."""
+    draw_pil(c, load_crop(path, w / h, max_px, adjust), x, y, w, h)
 
 
 def month_dir(month):
@@ -312,15 +321,21 @@ def images_in(art_dir, folder, limit):
 
 
 def draw_photos(c, paths, x, y, w, h):
-    """Four photos as slightly tilted prints with a white border, 2x2 in the rectangle."""
+    """Four photos as slightly tilted prints with a white border, 2x2 in the rectangle.
+
+    The tilt of the photo itself is applied with a high quality resampling (not by rotating the
+    page), because PDF viewers draw rotated bitmaps with jagged lines. The rotated photo is
+    embedded upright with white corners; the frame is big enough to hide them."""
     pw, ph = PHOTO_W, PHOTO_H
-    side, top, bot = 4 * MM, 4 * MM, 10 * MM
+    side, top, bot = 4 * MM, 5.5 * MM, 10 * MM   # top margin must cover the white corners of the tilted image
     fw, fh = pw + 2 * side, ph + top + bot
-    # (centre x fraction, centre y fraction, rotation in degrees)
+    dy = -fh / 2 + bot + ph / 2                  # photo centre relative to the frame centre
+    # (centre x fraction, centre y fraction, rotation in degrees, counter-clockwise)
     slots = [(0.27, 0.75, 2.0), (0.73, 0.76, -2.5), (0.27, 0.30, -1.5), (0.73, 0.29, 2.5)]
     for path, (fx, fy, rot) in zip(paths, slots):
         c.saveState()
         c.translate(x + w * fx, y + h * fy)
+        c.saveState()
         c.rotate(rot)
         c.saveState()                                          # soft shadow
         c.setFillColor(HexColor("#000000"))
@@ -329,8 +344,16 @@ def draw_photos(c, paths, x, y, w, h):
         c.restoreState()
         c.setFillColor(white)
         c.roundRect(-fw / 2, -fh / 2, fw, fh, 1 * MM, stroke=0, fill=1)
-        draw_artwork(c, path, -pw / 2, -fh / 2 + bot, pw, ph)
-        # tilted raster edges look jagged in viewers; a thin vector line in the frame colour hides that
+        c.restoreState()
+        # tilted photo, drawn upright
+        pil = load_crop(path, pw / ph)
+        tilted = pil.rotate(rot, resample=Image.BICUBIC, expand=True, fillcolor=(255, 255, 255))
+        k = pw / pil.width                                     # points per pixel
+        a = math.radians(rot)
+        cx, cy = -dy * math.sin(a), dy * math.cos(a)           # photo centre on the page
+        draw_pil(c, tilted, cx - tilted.width * k / 2, cy - tilted.height * k / 2, tilted.width * k, tilted.height * k)
+        # a thin vector line in the frame colour along the photo edge smooths it further
+        c.rotate(rot)
         c.setStrokeColor(white)
         c.setLineWidth(0.6 * MM)
         c.rect(-pw / 2, -fh / 2 + bot, pw, ph, stroke=1, fill=0)
