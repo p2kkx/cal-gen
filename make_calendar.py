@@ -501,12 +501,15 @@ def draw_page(c, year, month, ev, art_dir, f_reg, f_bold):
         cx = gx0 + col * colw + pad
         cy = gtop - head_h - (r + 1) * rowh + pad
         cw, ch = colw - 2 * pad, rowh - 2 * pad
+        if not 1 <= dnum <= ndays:  # outside the month: only a faint hint of the cell
+            c.saveState()
+            c.setFillColor(white)
+            c.setFillAlpha(0.18)
+            c.roundRect(cx, cy, cw, ch, 1 * MM, stroke=0, fill=1)
+            c.restoreState()
+            continue
         c.setFillColor(hexc("#F1EFEC"))
         c.roundRect(cx, cy, cw, ch, 1 * MM, stroke=0, fill=1)
-        if not 1 <= dnum <= ndays:
-            c.setFillColor(hexc("#DDDAD6"))
-            c.roundRect(cx, cy, cw, ch, 1 * MM, stroke=0, fill=1)
-            continue
         d = date(year, month, dnum)
         items = ev.get(d, [])
         is_hol = any(k == "holiday" for _, k in items)
