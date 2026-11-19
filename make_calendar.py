@@ -294,11 +294,13 @@ def month_dir(month):
 
 
 def images_in(art_dir, folder, limit):
-    """Image files in <art_dir>/<folder>, alphabetical, at most `limit`."""
+    """Enabled image files in <art_dir>/<folder>, alphabetical, at most `limit`."""
     d = os.path.join(art_dir, folder)
     if not os.path.isdir(d):
         return []
     files = sorted(f for f in os.listdir(d) if f.lower().endswith((".png", ".jpg", ".jpeg")))
+    off = load_json("img.json")["images"]
+    files = [f for f in files if not off.get(f"{folder}/{f}", {}).get("disabled")]  # disabled in the editor
     return [os.path.join(d, f) for f in files[:limit]]
 
 
