@@ -2,8 +2,10 @@
 """Kita calendar generator: A3 portrait, top half artwork, bottom half month grid.
 
 Usage: python3 make_calendar.py [--year 2027] [--out calendar_2027.pdf]
-Artwork: put art_01.png ... art_12.png into ./artwork to replace the generated
-placeholder illustrations (any aspect ratio, it is cropped to fill).
+Artwork (any aspect ratio, cropped to fill; files are used in alphabetical order):
+  img/cover/                1 cover image
+  img/01_januar/            4 images per month (01_januar ... 12_dezember)
+Run make_dummy_images.py to create dummy images, then replace them with real ones.
 Special days (closing days, parties): edit special_days.json.
 """
 import argparse
@@ -193,8 +195,11 @@ def snowflake(c, x, y, r):
         c.line(x - math.cos(a) * r, y - math.sin(a) * r, x + math.cos(a) * r, y + math.sin(a) * r)
 
 
-def draw_art(c, month, x, y, w, h, season):
-    """Improvised scene per month, clipped into the rectangle (x, y, w, h)."""
+def draw_art(c, month, x, y, w, h, season, gh=0.35):
+    """Improvised scene per month, clipped into the rectangle (x, y, w, h).
+
+    gh: ground height as a fraction of h. Trees are always rooted in the ground."""
+    k = gh / 0.35  # scale for trees and ground decoration
     rnd = random.Random(month * 7919)
     c.saveState()
     p = c.beginPath()
@@ -215,10 +220,10 @@ def draw_art(c, month, x, y, w, h, season):
     c.setFillColor(hexc(ground))
     hill = c.beginPath()
     hill.moveTo(0, 0)
-    hill.lineTo(0, h * 0.35)
+    hill.lineTo(0, h * gh)
     for i in range(0, 101):
         t = i / 100
-        hill.lineTo(t * w, h * (0.35 + 0.07 * math.sin(t * 7 + month)))
+        hill.lineTo(t * w, h * (gh + 0.07 * k * math.sin(t * 7 + month)))
     hill.lineTo(w, 0)
     hill.close()
     c.drawPath(hill, stroke=0, fill=1)
@@ -228,18 +233,18 @@ def draw_art(c, month, x, y, w, h, season):
               "autumn": ["#E8731A", "#F2A31B", "#C94F12"]}[season]
     for i in range(7):
         tx = w * (0.08 + i * 0.14) + rnd.uniform(-20, 20)
-        th = h * rnd.uniform(0.35, 0.5)
+        th = h * rnd.uniform(0.35, 0.5) * (0.6 + 0.4 * k)
         col = rnd.choice(crowns) if isinstance(crowns, list) else crowns
-        tree(c, tx, h * 0.22 + rnd.uniform(0, 30), th, col, style="fir" if season == "winter" else "round")
+        tree(c, tx, h * (gh - 0.13 * k + rnd.uniform(0, 0.05 * k)), th, col, style="fir" if season == "winter" else "round")
 
     # foreground decoration
     if season == "spring":
         for i in range(40):
-            flower(c, rnd.uniform(0, w), rnd.uniform(0, h * 0.2), h * 0.012,
+            flower(c, rnd.uniform(0, w), rnd.uniform(0, h * 0.2 * k), h * 0.012,
                    rnd.choice(["#FF8FB1", "#FFFFFF", "#FFB347", "#C28AF2"]))
     elif season == "summer":
         for i in range(30):
-            flower(c, rnd.uniform(0, w), rnd.uniform(0, h * 0.2), h * 0.015,
+            flower(c, rnd.uniform(0, w), rnd.uniform(0, h * 0.2 * k), h * 0.015,
                    rnd.choice(["#FFE066", "#FF6B6B", "#FFFFFF"]), "#C47A00")
     elif season == "autumn":
         for i in range(70):
@@ -261,6 +266,38 @@ def draw_artwork(c, path, x, y, w, h):
     c.clipPath(p, stroke=0, fill=0)
     c.drawImage(img, x + (w - iw * scale) / 2, y + (h - ih * scale) / 2, iw * scale, ih * scale)
     c.restoreState()
+
+
+def month_dir(month):
+    return f"{month:02d}_{MONTHS[month - 1].lower().replace('ä', 'ae')}"
+
+
+def images_in(art_dir, folder, limit):
+    """Image files in <art_dir>/<folder>, alphabetical, at most `limit`."""
+    d = os.path.join(art_dir, folder)
+    if not os.path.isdir(d):
+        return []
+    files = sorted(f for f in os.listdir(d) if f.lower().endswith((".png", ".jpg", ".jpeg")))
+    return [os.path.join(d, f) for f in files[:limit]]
+
+
+def draw_photos(c, paths, x, y, w, h):
+    """Four photos as slightly tilted prints with a white border, 2x2 in the rectangle."""
+    pw, ph = 114 * MM, 76 * MM          # photo size (3:2)
+    side, top, bot = 4 * MM, 4 * MM, 10 * MM
+    fw, fh = pw + 2 * side, ph + top + bot
+    # (centre x fraction, centre y fraction, rotation in degrees)
+    slots = [(0.27, 0.75, 2.0), (0.73, 0.76, -2.5), (0.27, 0.30, -1.5), (0.73, 0.29, 2.5)]
+    for path, (fx, fy, rot) in zip(paths, slots):
+        c.saveState()
+        c.translate(x + w * fx, y + h * fy)
+        c.rotate(rot)
+        c.setFillColor(hexc("#00000028"))                      # soft shadow
+        c.roundRect(-fw / 2 + 1.5 * MM, -fh / 2 - 1.5 * MM, fw, fh, 1 * MM, stroke=0, fill=1)
+        c.setFillColor(white)
+        c.roundRect(-fw / 2, -fh / 2, fw, fh, 1 * MM, stroke=0, fill=1)
+        draw_artwork(c, path, -pw / 2, -fh / 2 + bot, pw, ph)
+        c.restoreState()
 
 
 # ---------------------------------------------------------------- calendar page
@@ -309,11 +346,10 @@ def draw_cover(c, year, name, art_dir, f_reg, f_bold):
     art_h = PAGE_H / 2
     c.setFillColor(hexc("#FFFBF2"))
     c.rect(0, 0, PAGE_W, PAGE_H, stroke=0, fill=1)
-    cover = next((os.path.join(art_dir, f"cover.{e}") for e in ("png", "jpg", "jpeg")
-                  if os.path.exists(os.path.join(art_dir, f"cover.{e}"))), None)
+    cover = images_in(art_dir, "cover", 1)
     if cover:
-        draw_artwork(c, cover, 0, PAGE_H - art_h, PAGE_W, art_h)
-    else:  # four seasons side by side
+        draw_artwork(c, cover[0], 0, PAGE_H - art_h, PAGE_W, art_h)
+    else:  # no cover image: four seasons side by side
         order = [("spring", 4), ("summer", 7), ("autumn", 10), ("winter", 1)]
         sw = PAGE_W / 4
         for i, (sn, m) in enumerate(order):
@@ -353,11 +389,11 @@ def draw_page(c, year, month, ev, art_dir, f_reg, f_bold):
 
     # top half: artwork
     art_h = PAGE_H / 2
-    art_path = next((os.path.join(art_dir, f"art_{month:02d}.{e}") for e in ("png", "jpg", "jpeg")
-                     if os.path.exists(os.path.join(art_dir, f"art_{month:02d}.{e}"))), None)
-    if art_path:
-        draw_artwork(c, art_path, 0, PAGE_H - art_h, PAGE_W, art_h)
-    else:
+    photos = images_in(art_dir, month_dir(month), 4)
+    if photos:  # generated scene as backdrop, low ground so the trees stay rooted next to the photos
+        draw_art(c, month, 0, PAGE_H - art_h, PAGE_W, art_h, season, gh=0.14)
+        draw_photos(c, photos, 0, PAGE_H - art_h, PAGE_W, art_h)
+    else:  # no photos yet: generated illustration
         draw_art(c, month, 0, PAGE_H - art_h, PAGE_W, art_h, season)
     c.setFillColor(hexc(s_col))
     c.rect(0, PAGE_H - art_h - 3 * MM, PAGE_W, 3 * MM, stroke=0, fill=1)
@@ -447,7 +483,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--year", type=int, default=2027)
     ap.add_argument("--out", default=None)
-    ap.add_argument("--artwork", default="artwork")
+    ap.add_argument("--artwork", default="img")
     ap.add_argument("--name", default="Unsere Kita")
     args = ap.parse_args()
     out = args.out or f"calendar_{args.year}.pdf"
