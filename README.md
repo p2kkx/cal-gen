@@ -1,5 +1,7 @@
 # cal-gen
 
+**TL;DR:** `python3 edit_crops.py`
+
 Generates a Kita wall calendar as a PDF: A3 portrait, one cover page plus one page per month.
 The top half of each month page shows four photos, the bottom half the month grid with
 public holidays (Baden-Württemberg) and the Kita's closing days.
@@ -45,7 +47,9 @@ already contain images are left alone.
 
 ### Rotation and crop: `img.json`
 
-Optional per-image adjustments. The key is `folder/filename`; missing entries use the defaults.
+Per-image adjustments, normally written by the crop editor (see below). The file is created by the
+editor and is git-ignored because it can contain personal notes; without it every image is
+centred and unzoomed. The key is `folder/filename`; missing entries use the defaults.
 
 ```json
 "01_januar/3_100_0106.JPG": {"rotate": 0, "zoom": 1, "offset_x": 0, "offset_y": -1}
