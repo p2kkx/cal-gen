@@ -57,6 +57,9 @@ Optional per-image adjustments. The key is `folder/filename`; missing entries us
 - `offset_x`, `offset_y`: which part stays visible when the image is cropped to its frame.
   `-1` = left / top edge, `0` = centre, `1` = right / bottom edge.
 
+Further optional fields: `"disabled": true` leaves an image out of the calendar, `"note"` is free
+text for the editor.
+
 The cover can be any image. Set the top-level entry `"cover"` to the same fields plus
 `"image": "folder/filename"`. Without it, the first file in `img/cover/` is used.
 
@@ -66,24 +69,34 @@ The cover can be any image. Set the top-level entry `"cover"` to the same fields
 python3 edit_crops.py
 ```
 
-A small window (Tkinter) to go through all photos and choose the visible part with a yellow
-rectangle that has the shape of the frame in the calendar. The editor writes `img.json`
-and then renders the calendar.
+A small window (Tkinter) to go through all photos and choose the visible part with a rectangle
+that has the shape of the frame in the calendar. Every change is written to `img.json` at once.
+On start the editor shows the saved values and returns to the image you looked at last
+(`last_image` in `img.json`).
+
+**Sidebar:** all months with all their images. `[1]`-`[4]` is the place in the calendar, `spare`
+means not shown, a struck-through `off` entry is disabled, `★` is the cover. A month with fewer
+than four enabled images gets a `⚠`. Click an entry to jump to it. Notes can be shown next to
+the file names, so you can quickly check that every child is on a photo.
 
 | Action | Mouse | Keyboard |
 |--------|-------|----------|
 | Next image (skip) / previous | buttons | `Space`, `PageDown`, `N` / `Backspace`, `PageUp`, `P` |
+| Jump to an image | click in the sidebar | |
 | Move the crop | drag | arrow keys (`Shift` = bigger steps) |
 | Zoom | wheel | `+` / `-` |
 | Rotate | buttons | `R` clockwise, `L` counter-clockwise |
 | Reset the image | button | `Z` |
 | Cover | button | `C`: the current image becomes the cover and its crop is edited (frame shape of the cover). `C` again returns to the month crop. |
-| Show / hide month and file name | button | `I` |
-| Save `img.json` and render the calendar | button | `Ctrl+S` |
-| Save and quit | window close | `Esc`, `Q` |
+| Disable / enable the image | button | `D`: a disabled image is left out and the next one takes its place |
+| Note for the image | text field | `E` (`Enter` / `Esc` = back to the keys) |
+| Notes in the sidebar on / off | checkbox | `T` |
+| Month and file name on the image on / off | button | `I` |
+| Render the calendar and open the PDF | button | `Ctrl+S` |
+| Quit | window close | `Esc`, `Q` |
 
-The info overlay shows the month, the file name and whether the image is one of the four shown in
-its month (and where) or a spare.
+The crop rectangle is yellow. When the crop would print below 150 dpi it turns red and a red bar
+("LOW RESOLUTION") appears above the buttons. It is only a warning, such a crop is still allowed.
 
 ## Days in the calendar
 
