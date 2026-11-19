@@ -48,12 +48,17 @@ already contain images are left alone.
 Optional per-image adjustments. The key is `folder/filename`; missing entries use the defaults.
 
 ```json
-"01_januar/3_100_0106.JPG": {"rotate": 0, "offset_x": 0, "offset_y": -1}
+"01_januar/3_100_0106.JPG": {"rotate": 0, "zoom": 1, "offset_x": 0, "offset_y": -1}
 ```
 
 - `rotate`: extra clockwise rotation in degrees, applied after the EXIF rotation.
+- `zoom`: `1` = the frame is filled with the largest possible part of the image, larger values
+  zoom in.
 - `offset_x`, `offset_y`: which part stays visible when the image is cropped to its frame.
   `-1` = left / top edge, `0` = centre, `1` = right / bottom edge.
+
+The cover can be any image. Set the top-level entry `"cover"` to the same fields plus
+`"image": "folder/filename"`. Without it, the first file in `img/cover/` is used.
 
 ## Days in the calendar
 

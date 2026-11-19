@@ -10,6 +10,7 @@ Public holidays and observances: common_holiday.json. Closing days: kita_holiday
 """
 import argparse
 import calendar
+import functools
 import io
 import json
 import math
@@ -26,6 +27,9 @@ from reportlab.pdfgen import canvas
 
 MM = 72 / 25.4
 PAGE_W, PAGE_H = 297 * MM, 420 * MM
+PHOTO_W, PHOTO_H = 114 * MM, 76 * MM  # month photo size on the page
+PHOTO_ASPECT = PHOTO_W / PHOTO_H
+COVER_ASPECT = PAGE_W / (PAGE_H / 2)
 
 MONTHS = ["JANUAR", "FEBRUAR", "MÄRZ", "APRIL", "MAI", "JUNI", "JULI", "AUGUST",
           "SEPTEMBER", "OKTOBER", "NOVEMBER", "DEZEMBER"]
@@ -80,6 +84,7 @@ def easter(year):
     return date(year, month, day)
 
 
+@functools.cache
 def load_json(name):
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), name), encoding="utf-8") as f:
         return json.load(f)
@@ -249,33 +254,39 @@ def draw_art(c, month, x, y, w, h, season, gh=0.35):
 
 
 def image_adjust(path):
-    """Extra rotation and crop offsets for one image from img.json (key: folder/filename)."""
+    """Rotation, zoom and crop offsets for one image from img.json (key: folder/filename)."""
     key = "/".join(os.path.normpath(path).split(os.sep)[-2:])
-    a = load_json("img.json")["images"].get(key, {})
-    return a.get("rotate", 0), a.get("offset_x", 0), a.get("offset_y", 0)
+    return load_json("img.json")["images"].get(key, {})
 
 
-def draw_artwork(c, path, x, y, w, h, max_px=1800):
-    rotate, off_x, off_y = image_adjust(path)
+def crop_box(iw, ih, aspect, zoom=1, off_x=0, off_y=0):
+    """Visible part (left, top, right, bottom) of an iw x ih image shown in a frame of `aspect`.
+
+    zoom 1 = the frame is filled with the largest possible part of the image, larger = closer.
+    off_x / off_y: -1 = left / top edge, 0 = centre, 1 = right / bottom edge."""
+    if iw / ih > aspect:
+        vw, vh = ih * aspect, ih
+    else:
+        vw, vh = iw, iw / aspect
+    vw, vh = vw / zoom, vh / zoom
+    left = (iw - vw) / 2 * (1 + off_x)
+    top = (ih - vh) / 2 * (1 + off_y)
+    return left, top, left + vw, top + vh
+
+
+def draw_artwork(c, path, x, y, w, h, max_px=1800, adjust=None):
+    """Draw the image cropped to fill (x, y, w, h). adjust: dict from img.json (default: by path)."""
+    a = image_adjust(path) if adjust is None else adjust
     pil = ImageOps.exif_transpose(Image.open(path)).convert("RGB")  # honour camera rotation
-    if rotate:
-        pil = pil.rotate(-rotate, expand=True)  # img.json: clockwise
+    if a.get("rotate"):
+        pil = pil.rotate(-a["rotate"], expand=True)  # img.json: clockwise
+    box = crop_box(*pil.size, w / h, a.get("zoom", 1), a.get("offset_x", 0), a.get("offset_y", 0))
+    pil = pil.crop(tuple(round(v) for v in box))
     pil.thumbnail((max_px, max_px))  # keep the PDF small
     buf = io.BytesIO()
     pil.save(buf, "JPEG", quality=88)  # embedded as JPEG, not raw pixels
     buf.seek(0)
-    img = ImageReader(buf)
-    iw, ih = img.getSize()
-    scale = max(w / iw, h / ih)
-    c.saveState()
-    p = c.beginPath()
-    p.rect(x, y, w, h)
-    c.clipPath(p, stroke=0, fill=0)
-    # offset -1 = left/top edge visible, 0 = centred, 1 = right/bottom edge visible
-    ox = x + (w - iw * scale) / 2 * (1 + off_x)
-    oy = y + (h - ih * scale) / 2 * (1 - off_y)
-    c.drawImage(img, ox, oy, iw * scale, ih * scale)
-    c.restoreState()
+    c.drawImage(ImageReader(buf), x, y, w, h)
 
 
 def month_dir(month):
@@ -293,7 +304,7 @@ def images_in(art_dir, folder, limit):
 
 def draw_photos(c, paths, x, y, w, h):
     """Four photos as slightly tilted prints with a white border, 2x2 in the rectangle."""
-    pw, ph = 114 * MM, 76 * MM          # photo size (3:2)
+    pw, ph = PHOTO_W, PHOTO_H
     side, top, bot = 4 * MM, 4 * MM, 10 * MM
     fw, fh = pw + 2 * side, ph + top + bot
     # (centre x fraction, centre y fraction, rotation in degrees)
@@ -352,13 +363,22 @@ def draw_badge(c, bx, by, bw, bh, season, month, f_bold):
     c.drawCentredString(bx + bw / 2, by + 3 * MM, label)
 
 
+def cover_choice(art_dir):
+    """(path, adjust) of the cover: the image chosen in img.json, else the first file in <art_dir>/cover."""
+    cover = load_json("img.json").get("cover")
+    if cover and os.path.exists(os.path.join(art_dir, cover["image"])):
+        return os.path.join(art_dir, cover["image"]), cover
+    files = images_in(art_dir, "cover", 1)
+    return (files[0], None) if files else None
+
+
 def draw_cover(c, year, name, art_dir, f_reg, f_bold):
     art_h = PAGE_H / 2
     c.setFillColor(hexc("#FFFBF2"))
     c.rect(0, 0, PAGE_W, PAGE_H, stroke=0, fill=1)
-    cover = images_in(art_dir, "cover", 1)
+    cover = cover_choice(art_dir)
     if cover:
-        draw_artwork(c, cover[0], 0, PAGE_H - art_h, PAGE_W, art_h, max_px=3500)
+        draw_artwork(c, cover[0], 0, PAGE_H - art_h, PAGE_W, art_h, max_px=3500, adjust=cover[1])
     else:  # no cover image: four seasons side by side
         order = [("spring", 4), ("summer", 7), ("autumn", 10), ("winter", 1)]
         sw = PAGE_W / 4
