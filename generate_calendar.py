@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Mini editor: go through all photos, choose the visible crop, write img.json, render the calendar.
 
-Usage: python3 edit_crops.py [--img img] [--json img.json]
+Usage: python3 generate_calendar.py [--img img] [--json img.json]
 
 Every change is written to img.json immediately. On start the editor shows the saved values and
 returns to the image you looked at last.
@@ -31,7 +31,7 @@ from tkinter import ttk
 
 from PIL import Image, ImageOps, ImageTk
 
-from make_calendar import COVER_ASPECT, MONTHS, PAGE_W, PHOTO_ASPECT, PHOTO_W, crop_box
+from render_cal import COVER_ASPECT, MONTHS, PAGE_W, PHOTO_ASPECT, PHOTO_W, crop_box
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 EXTS = (".png", ".jpg", ".jpeg")
@@ -517,7 +517,7 @@ class Editor:
         self.render_btn.config(state="disabled", text="Rendering ...")
         self.progress.pack(side="right", padx=6, pady=3)  # left of the button
         self.progress.start(15)
-        self.render_proc = subprocess.Popen([sys.executable, os.path.join(HERE, "make_calendar.py"),
+        self.render_proc = subprocess.Popen([sys.executable, os.path.join(HERE, "render_cal.py"),
                                              "--artwork", self.img_dir], cwd=HERE,
                                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         self.root.after(500, self.poll_render)

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Kita calendar generator: A3 portrait, top half artwork, bottom half month grid.
 
-Usage: python3 make_calendar.py [--year 2027] [--out calendar_2027.pdf]
+Usage: python3 render_cal.py [--year 2027] [--out calendar_2027.pdf]
 Artwork (any aspect ratio, cropped to fill; files are used in alphabetical order):
   img/cover/                1 cover image
   img/01_januar/            4 images per month (01_januar ... 12_dezember)
@@ -91,7 +91,7 @@ def load_json(name):
 
 
 def img_settings():
-    """img.json (written by edit_crops.py); everything is optional, so a missing file is fine."""
+    """img.json (written by generate_calendar.py); everything is optional, so a missing file is fine."""
     if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), "img.json")):
         return load_json("img.json")
     return {"images": {}}

@@ -7,7 +7,7 @@ import os
 
 from PIL import Image, ImageDraw, ImageFont
 
-from make_calendar import SEASONS, MONTHS, month_dir, season_spans
+from render_cal import SEASONS, MONTHS, month_dir, season_spans
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "img")
 EXTS = (".png", ".jpg", ".jpeg")

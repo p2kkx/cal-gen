@@ -1,6 +1,6 @@
 # cal-gen
 
-**TL;DR:** `python3 edit_crops.py`
+**TL;DR:** `python3 generate_calendar.py`
 
 Generates a Kita wall calendar as a PDF: A3 portrait, one cover page plus one page per month.
 The top half of each month page shows four photos, the bottom half the month grid with
@@ -14,7 +14,7 @@ public holidays (Baden-Württemberg) and the Kita's closing days.
 ## Usage
 
 ```
-python3 make_calendar.py [--year 2027] [--out calendar_2027.pdf] [--artwork img] [--name "Unsere Kita"]
+python3 render_cal.py [--year 2027] [--out calendar_2027.pdf] [--artwork img] [--name "Unsere Kita"]
 ```
 
 | Option      | Default              | Meaning                              |
@@ -70,7 +70,7 @@ The cover can be any image. Set the top-level entry `"cover"` to the same fields
 ### Crop editor
 
 ```
-python3 edit_crops.py
+python3 generate_calendar.py
 ```
 
 A small window (Tkinter) to go through all photos and choose the visible part with a rectangle
@@ -113,11 +113,11 @@ The crop rectangle is yellow. When the crop would print below 150 dpi it turns r
 
 Bubble colours: closing days orange, public holidays green, other notable days blue. A closing
 day is always the bottom bubble of a day cell. The colours are defined in `BUBBLE` in
-`make_calendar.py`.
+`render_cal.py`.
 
 ## Next year
 
 1. Put the new photos into the month folders (and `img/cover/`).
 2. Update `kita_holiday.json` with the new closing days.
-3. Run `python3 edit_crops.py` to go through the photos and correct crops, rotation and the cover.
-4. Run `python3 make_calendar.py --year <year>` (the editor already renders the default year).
+3. Run `python3 generate_calendar.py` to go through the photos and correct crops, rotation and the cover.
+4. Run `python3 render_cal.py --year <year>` (the editor already renders the default year).
