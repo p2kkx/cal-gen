@@ -182,7 +182,7 @@ class DataDialog:
         self.c_val = tk.StringVar()
         self.row(tab, "Name", lambda f: tk.Entry(f, textvariable=self.c_name))
         self.row(tab, "Public holiday", lambda f: tk.Checkbutton(f, variable=self.c_hol,
-                                                                 text="yes (shown in red, green bubble)"))
+                                                                 text="yes (shown in red, orange-red bubble)"))
         self.row(tab, "Rule", lambda f: ttk.Combobox(f, textvariable=self.c_kind, values=list(KINDS), state="readonly"))
         self.row(tab, "Value", lambda f: tk.Entry(f, textvariable=self.c_val))
         self.c_hint = tk.Label(tab, anchor="w", fg="#555555")
@@ -283,7 +283,7 @@ class DataDialog:
         self.row(tab, "From (YYYY-MM-DD)", lambda f: tk.Entry(f, textvariable=self.k_from))
         self.row(tab, "To (optional)", lambda f: tk.Entry(f, textvariable=self.k_to))
         tk.Label(tab, anchor="w", fg="#555555",
-                 text="Leave 'To' empty for a single day. Closing days are shown as an orange bubble.").pack(
+                 text="Leave 'To' empty for a single day. Closing days are shown as a closed-Kita icon with 'Kita zu'.").pack(
             fill="x", padx=6)
         bar = tk.Frame(tab)
         bar.pack(fill="x", padx=6, pady=6)

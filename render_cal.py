@@ -37,8 +37,8 @@ WEEKDAYS = ["MONTAG", "DIENSTAG", "MITTWOCH", "DONNERSTAG", "FREITAG", "SAMSTAG"
 # weekday column colours (as in the example): Mo orange, Di yellow, Mi green, Do blue, Fr red, Sa/So grey
 COL = ["#EE8A1E", "#F7D21E", "#7FB36B", "#3B7FC4", "#D1353A", "#8E8E8E", "#8E8E8E"]
 
-# day bubble colours: Kita closing day orange, public holiday green, other notable day blue
-BUBBLE = {"kita": "#F7B76B", "holiday": "#A9DB9A", "other": "#B3D0F0"}
+# day bubble colours: Kita closing day grey-blue, public holiday orange-red, other notable day blue
+BUBBLE = {"kita": "#D3D9E3", "holiday": "#F5A98A", "other": "#B3D0F0"}
 
 # season: (label, main colour, dark colour, light background)
 SEASONS = {
@@ -547,21 +547,50 @@ def draw_page(c, year, month, ev, art_dir, f_reg, f_bold):
         c.setFillColor(hexc("#C0262B") if is_hol else hexc("#2B2B2B"))
         c.setFont(f_bold if is_hol else f_reg, 20)
         c.drawString(cx + 2.5 * MM, cy + ch - 8 * MM, str(dnum))
-        for k, (text, kind) in enumerate(items[:2]):  # closing day is first = bottom bubble
+        shown = sorted(items[:2], key=lambda it: it[1] != "kita")  # Kita zu at the bottom, holidays/observances above
+        has_kita = any(kind == "kita" for _, kind in shown)
+        for k, (text, kind) in enumerate(shown):
             size = 6.5
-            if kind == "kita":  # closing days: bubble across the whole cell, small margin
-                tw = cw - 3 * MM
-            else:
-                tw = min(c.stringWidth(text, f_reg, size) + 4 * MM, cw - 3 * MM)
-            py = cy + 2 * MM + k * 4.8 * MM
+            if kind == "kita":  # closed-Kita icon in the lower left corner, "Kita zu" next to it
+                ky = cy + 2 * MM
+                bw = c.stringWidth("Kita zu", f_reg, 7.5) + 11 * MM
+                c.setFillColor(hexc(BUBBLE["kita"]))
+                c.roundRect(cx + 1.5 * MM, ky, bw, 5.6 * MM, 2.8 * MM, stroke=0, fill=1)
+                closed_kita_icon(c, cx + 3.2 * MM, ky + 0.7 * MM, 4.2 * MM)
+                c.setFillColor(hexc("#2B3550"))
+                c.setFont(f_reg, 7.5)
+                c.drawString(cx + 8.4 * MM, ky + 1.9 * MM, "Kita zu")
+                continue
+            tw = min(c.stringWidth(text, f_reg, size) + 4 * MM, cw - 3 * MM)
+            py = cy + 2 * MM + (6.6 * MM if has_kita else k * 4.8 * MM)
             c.setFillColor(hexc(BUBBLE[kind]))
             c.roundRect(cx + 1.5 * MM, py, tw, 4 * MM, 2 * MM, stroke=0, fill=1)
             c.setFillColor(hexc("#2B3550"))
             c.setFont(f_reg, size)
-            if kind == "kita":
-                c.drawCentredString(cx + 1.5 * MM + tw / 2, py + 1.2 * MM, text)
-            else:
-                c.drawString(cx + 3.5 * MM, py + 1.2 * MM, text)
+            c.drawString(cx + 3.5 * MM, py + 1.2 * MM, text)
+
+
+def closed_kita_icon(c, x, y, s):
+    """House silhouette with a white cross over its body, size s, lower-left corner (x, y)."""
+    c.saveState()
+    c.setFillColor(hexc("#2B3550"))
+    p = c.beginPath()
+    p.moveTo(x, y + s * 0.5)
+    p.lineTo(x + s / 2, y + s)
+    p.lineTo(x + s, y + s * 0.5)
+    p.lineTo(x + s * 0.88, y + s * 0.5)
+    p.lineTo(x + s * 0.88, y)
+    p.lineTo(x + s * 0.12, y)
+    p.lineTo(x + s * 0.12, y + s * 0.5)
+    p.close()
+    c.drawPath(p, stroke=0, fill=1)
+    c.setStrokeColor(white)
+    c.setLineWidth(0.45 * MM)
+    c.setLineCap(1)
+    a, b = s * 0.3, s * 0.7
+    c.line(x + a, y + s * 0.12, x + b, y + s * 0.5)
+    c.line(x + a, y + s * 0.5, x + b, y + s * 0.12)
+    c.restoreState()
 
 
 def main():
