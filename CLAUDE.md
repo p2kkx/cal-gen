@@ -5,7 +5,7 @@
 When the user asks for a zip of the project:
 
 1. Commit pending changes first, as separate commits per topic (split hunks with
-   `git diff -U0` + `git apply --cached --unidiff-zero`). Do not stage `cal-example.png` deletion unless asked.
+   `git diff -U0` + `git apply --cached --unidiff-zero`).
 2. Build it from the parent directory, including `.git` but excluding everything git-ignored
    (`img/`, `img.json`, `*.pdf`, `__pycache__/`, `.superpowers/`) and the zip files themselves:
 
