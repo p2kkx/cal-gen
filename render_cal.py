@@ -542,6 +542,17 @@ def draw_page(c, year, month, ev, art_dir, f_reg, f_bold):
         c.setFillColor(hexc("#F1EFEC"))
         c.roundRect(cx, cy, cw, ch, 1 * MM, stroke=0, fill=1)
         d = date(year, month, dnum)
+        for (sm, sd), sname in SEASON_STARTS:  # first day of a season: its picture, very faint, as cell background
+            if (month, dnum) == (sm, sd):
+                c.saveState()
+                clip = c.beginPath()
+                clip.roundRect(cx, cy, cw, ch, 1 * MM)
+                c.clipPath(clip, stroke=0, fill=0)
+                draw_art(c, month, cx, cy, cw, ch, sname)  # draw_art resets the alpha, so veil it afterwards
+                c.setFillColor(hexc("#F1EFEC"))
+                c.setFillAlpha(0.6)
+                c.rect(cx, cy, cw, ch, stroke=0, fill=1)
+                c.restoreState()
         items = ev.get(d, [])
         is_hol = any(k == "holiday" for _, k in items)
         c.setFillColor(hexc("#C0262B") if is_hol else hexc("#2B2B2B"))
