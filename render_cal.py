@@ -34,8 +34,8 @@ COVER_ASPECT = PAGE_W / (PAGE_H / 2)
 MONTHS = ["JANUAR", "FEBRUAR", "MÄRZ", "APRIL", "MAI", "JUNI", "JULI", "AUGUST",
           "SEPTEMBER", "OKTOBER", "NOVEMBER", "DEZEMBER"]
 WEEKDAYS = ["MONTAG", "DIENSTAG", "MITTWOCH", "DONNERSTAG", "FREITAG", "SAMSTAG", "SONNTAG"]
-# weekday column colours (as in the example): Mo orange-red, Di yellow, Mi green, Do blue, Fr red, Sa/So grey
-COL = ["#D8541F", "#F0B73C", "#7FB36B", "#3B7FC4", "#D1353A", "#8E8E8E", "#8E8E8E"]
+# weekday column colours (as in the example): Mo orange, Di yellow, Mi green, Do blue, Fr red, Sa/So grey
+COL = ["#EE8A1E", "#F7D21E", "#7FB36B", "#3B7FC4", "#D1353A", "#8E8E8E", "#8E8E8E"]
 
 # day bubble colours: Kita closing day orange, public holiday green, other notable day blue
 BUBBLE = {"kita": "#F7B76B", "holiday": "#A9DB9A", "other": "#B3D0F0"}
