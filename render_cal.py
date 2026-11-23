@@ -133,6 +133,9 @@ def events_for(year):
         end = date.fromisoformat(item.get("to", item.get("date")))
         for n in range((end - start).days + 1):
             ev.setdefault(start + timedelta(days=n), []).insert(0, (item["name"], "kita"))  # first = bottom bubble
+    for d, items in ev.items():  # the Kita is closed on public holidays that fall on a weekday
+        if d.weekday() < 5 and any(k == "holiday" for _, k in items) and not any(k == "kita" for _, k in items):
+            items.insert(0, ("Kita zu", "kita"))
     return ev
 
 
