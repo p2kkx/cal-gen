@@ -128,3 +128,11 @@ day is always the bottom bubble of a day cell. The colours are defined in `BUBBL
 2. Update `kita_holiday.json` with the new closing days.
 3. Run `python3 generate_calendar.py` to go through the photos and correct crops, rotation and the cover.
 4. Run `python3 render_cal.py --year <year>` (without `--year` it is the next year; the editor renders that too).
+
+## Licence and credits
+
+Licensed under the [MIT licence](LICENSE).
+
+- **Libraries:** [ReportLab](https://www.reportlab.com/) (BSD-3-Clause) and [Pillow](https://python-pillow.org/) (MIT-CMU / HPND).
+- **Data:** the public holidays of Baden-Württemberg and the example closing days in `*_holiday.json` are written by hand; check them against the official sources before printing.
+- The photos in your `img/` folder stay yours and are not part of this repository.
